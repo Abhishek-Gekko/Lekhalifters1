@@ -30,7 +30,7 @@ export type Product = {
   applications: string[];
 };
 
-const g = (t: string) => [categoryImages[t], crawler, truck, allTerrain];
+const g = (t: string): string[] => [categoryImages[t] as string, crawler, truck, allTerrain];
 
 export const products: Product[] = [
   {
