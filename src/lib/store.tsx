@@ -2,16 +2,21 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from "re
 import { products as seedProducts, type Product } from "@/data/products";
 import { reviews as seedReviews, type Review } from "@/data/reviews";
 import { quotations as seedQuotations, type Quotation } from "@/data/quotations";
+import { customerCranes as seedCranes, type CustomerCrane, type CraneSubmissionStatus } from "@/data/customerCranes";
 
 type Store = {
   products: Product[];
   reviews: Review[];
   quotations: Quotation[];
+  customerCranes: CustomerCrane[];
   addQuotation: (q: Omit<Quotation, "id" | "date" | "status">) => void;
   setQuotationStatus: (id: number, status: Quotation["status"]) => void;
   setReviewStatus: (id: number, status: Review["status"]) => void;
   deleteProduct: (id: number) => void;
   addProduct: (p: Partial<Product>) => void;
+  addCustomerCrane: (c: Omit<CustomerCrane, "id" | "status" | "createdAt">) => void;
+  setCraneStatus: (id: number, status: CraneSubmissionStatus) => void;
+  deleteCrane: (id: number) => void;
   isAdmin: boolean;
   login: (email: string, password: string) => boolean;
   logout: () => void;
@@ -26,6 +31,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [products, setProducts] = useState<Product[]>(seedProducts);
   const [reviews, setReviews] = useState<Review[]>(seedReviews);
   const [quotations, setQuotations] = useState<Quotation[]>(seedQuotations);
+  const [customerCranes, setCustomerCranes] = useState<CustomerCrane[]>(seedCranes);
   const [isAdmin, setIsAdmin] = useState(false);
 
   const value = useMemo<Store>(
@@ -33,6 +39,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       products,
       reviews,
       quotations,
+      customerCranes,
       addQuotation: (q) =>
         setQuotations((prev) => [
           {
@@ -61,6 +68,23 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           } as Product,
           ...prev,
         ]),
+      addCustomerCrane: (c) =>
+        setCustomerCranes((prev) => [
+          {
+            ...c,
+            id: 3000 + prev.length,
+            status: "Pending",
+            createdAt: new Date().toLocaleDateString("en-IN", {
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+            }),
+          },
+          ...prev,
+        ]),
+      setCraneStatus: (id, status) =>
+        setCustomerCranes((prev) => prev.map((c) => (c.id === id ? { ...c, status } : c))),
+      deleteCrane: (id) => setCustomerCranes((prev) => prev.filter((c) => c.id !== id)),
       isAdmin,
       login: (email, password) => {
         const ok = email.trim().toLowerCase() === ADMIN_EMAIL && password === ADMIN_PASSWORD;
@@ -69,7 +93,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       },
       logout: () => setIsAdmin(false),
     }),
-    [products, reviews, quotations, isAdmin],
+    [products, reviews, quotations, customerCranes, isAdmin],
   );
 
   return <AppStore.Provider value={value}>{children}</AppStore.Provider>;

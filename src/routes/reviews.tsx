@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import Stars from "@/components/Stars";
 import Reveal from "@/components/Reveal";
 import { useStore } from "@/lib/store";
+import CustomerCraneGallery from "@/components/CustomerCraneGallery";
 
 export const Route = createFileRoute("/reviews")({
   head: () => ({
@@ -101,7 +102,7 @@ function Reviews() {
                     <Stars rating={r.rating} />
                     <span className="text-xs text-muted-foreground">{r.date}</span>
                   </div>
-                  <p className="mt-5 flex-1 text-sm leading-relaxed text-muted-foreground">“{r.text}”</p>
+                  <p className="mt-5 flex-1 text-sm leading-relaxed text-muted-foreground">"{r.text}"</p>
                   <div className="mt-6 flex items-center gap-3 border-t border-border pt-5">
                     <img
                       src={r.photo}
@@ -123,6 +124,9 @@ function Reviews() {
           </div>
         </div>
       </section>
+
+      {/* Customer Crane Showcase — separate section, does not affect reviews */}
+      <CustomerCraneGallery />
     </>
   );
 }
