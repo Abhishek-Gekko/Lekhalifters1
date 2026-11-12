@@ -10,7 +10,7 @@ export const Route = createFileRoute("/contact")({
       {
         name: "description",
         content:
-          "Talk to the Lekha Lifters team about crane sales, rentals, operators and lift planning. Bengaluru head office with pan India service coverage.",
+          "Talk to the Lekha Lifters team about crane sales, rentals, operators and lift planning. Mumbai office with pan India service coverage.",
       },
       { property: "og:title", content: "Contact Lekha Lifters" },
       {
@@ -28,10 +28,31 @@ function Contact() {
   const field =
     "w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/30";
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSent(true);
-    setForm({ name: "", email: "", phone: "", message: "" });
+    try {
+      const response = await fetch("http://localhost:5000/api/enquiries", {
+        method: "POST",
+        headers: {
+          "Content-type": "application/json",
+        },
+        body: JSON.stringify(form), // converts into json string
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        setSent(true);
+        setForm({
+          name: "",
+          email: "",
+          phone: "",
+          message: "",
+        });
+      }
+    } catch (error) {
+      console.log("Error submittting enquiry :", error);
+    }
   };
 
   return (
@@ -39,7 +60,9 @@ function Contact() {
       <section className="bg-ink-gradient py-16 text-white lg:py-20">
         <div className="container-x">
           <p className="eyebrow">Contact</p>
-          <h1 className="mt-3 font-display text-4xl font-extrabold sm:text-6xl">Let's plan your lift</h1>
+          <h1 className="mt-3 font-display text-4xl font-extrabold sm:text-6xl">
+            Let's plan your lift
+          </h1>
           <p className="mt-4 max-w-xl text-white/70">
             Our team responds to every enquiry within one working day.
           </p>
@@ -115,7 +138,8 @@ function Contact() {
                   <span>
                     <span className="block font-bold">Head Office</span>
                     <span className="text-white/70">
-                      Plot 42, Industrial Estate, Peenya, Bengaluru, Karnataka 560058
+                      GODOWN NO. 29, GROUND FLOOR AND 1ST FLOOR, NEAR SAI BABA NAGAR, SHELL COLONY
+                      ROAD, CHEMBUR EAST, MUMBAI - 400071
                     </span>
                   </span>
                 </li>
@@ -124,7 +148,7 @@ function Contact() {
                   <span>
                     <span className="block font-bold">Phone</span>
                     <a href="tel:+919845012345" className="text-white/70 hover:text-primary">
-                      +91 98450 12345
+                      +91 86673 86291
                     </a>
                   </span>
                 </li>
@@ -132,8 +156,11 @@ function Contact() {
                   <Mail className="shrink-0 text-primary" />
                   <span>
                     <span className="block font-bold">Email</span>
-                    <a href="mailto:sales@lekhalifters.com" className="text-white/70 hover:text-primary">
-                      sales@lekhalifters.com
+                    <a
+                      href="mailto:sales@lekhalifters.com"
+                      className="text-white/70 hover:text-primary"
+                    >
+                      lekhalifters@gmail.com
                     </a>
                   </span>
                 </li>

@@ -26,9 +26,9 @@ export const Route = createFileRoute("/about")({
 });
 
 const timeline = [
-  { year: "2011", title: "Founded in Bengaluru", desc: "Started with a single 25t truck crane serving local contractors." },
+  { year: "2011", title: "Founded in Mumbai", desc: "Started with a single 25t truck crane serving local contractors." },
   { year: "2014", title: "First crawler fleet", desc: "Added lattice boom crawlers to support refinery erection work." },
-  { year: "2017", title: "Pan India expansion", desc: "Opened service hubs in Pune, Chennai and Ahmedabad." },
+  { year: "2017", title: "Pan India expansion", desc: "Opened service hubs in Mumbai." },
   { year: "2021", title: "Renewables division", desc: "Dedicated all terrain fleet for wind turbine erection projects." },
   { year: "2026", title: "200+ machines", desc: "One of the largest independent lifting fleets in south India." },
 ];
@@ -37,9 +37,7 @@ const services = [
   { Icon: Wrench, title: "Crane Sales", desc: "New and certified pre-owned machines with warranty options." },
   { Icon: Compass, title: "Rentals", desc: "Short and long term hire with or without trained operators." },
   { Icon: Target, title: "Lift Planning", desc: "Method statements, load charts and site studies by our engineers." },
-  { Icon: Users, title: "Operator Supply", desc: "Licensed operators and riggers deployed nationwide." },
-  { Icon: Award, title: "Maintenance", desc: "Preventive servicing, load testing and genuine spare parts." },
-  { Icon: Globe2, title: "Logistics", desc: "Permits, trailers and escort management for oversize moves." },
+   
 ];
 
 function About() {

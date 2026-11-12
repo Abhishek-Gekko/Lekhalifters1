@@ -20,7 +20,7 @@ export default function Footer() {
             {[Instagram, Facebook, Linkedin].map((Icon, i) => (
               <a
                 key={i}
-                href="#"
+                href="https://www.instagram.com/lekha__lifters?srtk=MTh6a3R2b2pveDMxag=="
                 aria-label="Social link"
                 className="grid h-10 w-10 place-items-center rounded-full border border-white/15 transition hover:scale-110 hover:border-primary hover:text-primary"
               >
@@ -73,18 +73,18 @@ export default function Footer() {
           <ul className="mt-5 space-y-4 text-sm">
             <li className="flex gap-3">
               <MapPin size={18} className="mt-0.5 shrink-0 text-primary" />
-              Plot 42, Industrial Estate, Peenya, Bengaluru 560058
+              GODOWN NO. 29, GROUND FLOOR AND 1ST FLOOR, NEAR SAI BABA NAGAR, SHELL COLONY ROAD, CHEMBUR EAST, MUMBAI - 400071
             </li>
             <li className="flex gap-3">
               <Phone size={18} className="shrink-0 text-primary" />
               <a href="tel:+919845012345" className="hover:text-primary">
-                +91 98450 12345
+                +91 86673 86291
               </a>
             </li>
             <li className="flex gap-3">
               <Mail size={18} className="shrink-0 text-primary" />
               <a href="mailto:sales@lekhalifters.com" className="hover:text-primary">
-                sales@lekhalifters.com
+                lekhalifters@gmail.com
               </a>
             </li>
           </ul>

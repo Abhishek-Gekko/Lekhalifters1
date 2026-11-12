@@ -1,7 +1,7 @@
 import { useState } from "react";
 import Modal from "./Modal";
 import { CheckCircle2 } from "lucide-react";
-import { useStore } from "@/lib/store";
+
 
 export type QuoteTarget = { name: string; brand: string; model: string } | null;
 
@@ -15,14 +15,14 @@ export default function QuoteModal({
   onClose: () => void;
   product: QuoteTarget;
 }) {
-  const { addQuotation } = useStore();
+  
   const [done, setDone] = useState(false);
   const [form, setForm] = useState({
-    customer: "",
+    Customername: "",
     phone: "",
     email: "",
-    company: "",
-    quantity: 1,
+    Companyname: "",
+    Quantity: 1,
     requirements: "",
   });
 
@@ -34,20 +34,39 @@ export default function QuoteModal({
     onClose();
     setTimeout(() => {
       setDone(false);
-      setForm({ customer: "", phone: "", email: "", company: "", quantity: 1, requirements: "" });
+      setForm({ Customername: "", phone: "", email: "", Companyname: "", Quantity: 1, requirements: "" });
     }, 200);
   };
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    addQuotation({
-      product: target.name,
-      brand: target.brand,
-      model: target.model,
-      ...form,
-      quantity: Number(form.quantity) || 1,
-    });
-    setDone(true);
+    try {
+
+      const reponse = await fetch("http://localhost:5000/api/quotation",{
+        method : "POST",
+        headers : {
+          "Content-type" : "application/json",
+        },
+        body: JSON.stringify({
+        product: target.name,
+        brand: target.brand,
+        model: target.model,
+        ...form,
+        Quantity : Number(form.Quantity) || 1,
+        }),
+      });
+
+      const data = await reponse.json();
+
+      if(data.success) {
+        setDone(true);
+      }
+
+    } catch(error){
+      console.log("Failed to fetch details")
+    }
+   
+   
   };
 
   const field =
@@ -87,7 +106,7 @@ export default function QuoteModal({
           <div className="grid gap-4 px-6 py-7 sm:grid-cols-2 sm:px-10">
             <div>
               <label className="mb-1.5 block text-xs font-bold tracking-wide uppercase">Customer Name</label>
-              <input required className={field} value={form.customer} onChange={(e) => set("customer", e.target.value)} />
+              <input required className={field} value={form.Customername} onChange={(e) => set("Customername", e.target.value)} />
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-bold tracking-wide uppercase">Phone</label>
@@ -99,7 +118,7 @@ export default function QuoteModal({
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-bold tracking-wide uppercase">Company Name</label>
-              <input required className={field} value={form.company} onChange={(e) => set("company", e.target.value)} />
+              <input required className={field} value={form.Companyname} onChange={(e) => set("Companyname", e.target.value)} />
             </div>
             <div>
               <label className="mb-1.5 block text-xs font-bold tracking-wide uppercase">Quantity</label>
@@ -107,8 +126,8 @@ export default function QuoteModal({
                 type="number"
                 min={1}
                 className={field}
-                value={form.quantity}
-                onChange={(e) => set("quantity", e.target.value)}
+                value={form.Quantity}
+                onChange={(e) => set("Quantity", e.target.value)}
               />
             </div>
             <div className="sm:col-span-2">

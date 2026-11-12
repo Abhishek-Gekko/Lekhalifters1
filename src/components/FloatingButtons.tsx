@@ -13,7 +13,7 @@ export default function FloatingButtons() {
   }, []);
 
   const socials = [
-    { Icon: Instagram, label: "Instagram", href: "#" },
+    { Icon: Instagram, label: "Instagram", href: "https://www.instagram.com/lekha__lifters?srtk=MTh6a3R2b2pveDMxag==" },
     { Icon: Facebook, label: "Facebook", href: "#" },
     { Icon: Linkedin, label: "LinkedIn", href: "#" },
   ];
