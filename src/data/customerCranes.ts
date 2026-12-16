@@ -1,19 +1,19 @@
 export type CraneSubmissionStatus = "Pending" | "Approved" | "Rejected";
 
 export type CustomerCrane = {
-  id: number;
+  id: string;
   customerName: string;
   companyName: string;
-  email: string;
+  email?: string;
   craneBrand: string;
   craneModel: string;
   location?: string;
   message?: string;
-  imageUrl: string; // data URL from FileReader
+  imageUrl: string;
   status: CraneSubmissionStatus;
-  consentGiven: true;
-  consentTimestamp: string; // ISO string
-  consentVersion: string;
+  consentGiven?: boolean;
+  consentTimestamp?: string; // ISO string
+  consentVersion?: string;
   createdAt: string; // formatted date string e.g. "13 Nov 2026"
 };
 

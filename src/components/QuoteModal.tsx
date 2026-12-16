@@ -1,7 +1,8 @@
 import { useState } from "react";
 import Modal from "./Modal";
 import { CheckCircle2 } from "lucide-react";
-
+import { submitQuotationApi } from "@/lib/api";
+import { useStore } from "@/lib/store";
 
 export type QuoteTarget = { name: string; brand: string; model: string } | null;
 
@@ -15,8 +16,11 @@ export default function QuoteModal({
   onClose: () => void;
   product: QuoteTarget;
 }) {
-  
+  const { isAdmin, refreshAdminData } = useStore();
   const [done, setDone] = useState(false);
+  const [emailSent, setEmailSent] = useState<boolean | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
   const [form, setForm] = useState({
     Customername: "",
     phone: "",
@@ -34,39 +38,41 @@ export default function QuoteModal({
     onClose();
     setTimeout(() => {
       setDone(false);
+      setEmailSent(null);
+      setErrorMsg("");
+      setSubmitting(false);
       setForm({ Customername: "", phone: "", email: "", Companyname: "", Quantity: 1, requirements: "" });
     }, 200);
   };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    try {
+    if (submitting) return;
 
-      const reponse = await fetch("http://localhost:5000/api/quotation",{
-        method : "POST",
-        headers : {
-          "Content-type" : "application/json",
-        },
-        body: JSON.stringify({
+    setErrorMsg("");
+    setSubmitting(true);
+
+    try {
+      const data = await submitQuotationApi({
         product: target.name,
         brand: target.brand,
         model: target.model,
         ...form,
-        Quantity : Number(form.Quantity) || 1,
-        }),
+        Quantity: Number(form.Quantity) || 1,
       });
 
-      const data = await reponse.json();
-
-      if(data.success) {
-        setDone(true);
+      setEmailSent(data.emailSent ?? null);
+      if (isAdmin) {
+        await refreshAdminData();
       }
-
-    } catch(error){
-      console.log("Failed to fetch details")
+      setDone(true);
+    } catch (error) {
+      setErrorMsg(
+        error instanceof Error ? error.message : "Failed to submit quotation request.",
+      );
+    } finally {
+      setSubmitting(false);
     }
-   
-   
   };
 
   const field =
@@ -81,7 +87,9 @@ export default function QuoteModal({
           </span>
           <h3 className="mt-6 font-display text-2xl font-extrabold">Thank you.</h3>
           <p className="mx-auto mt-3 max-w-sm text-sm text-muted-foreground">
-            Your quotation request has been submitted successfully. Our team will contact you shortly.
+            {emailSent === false
+              ? "Your quotation request was saved, but direct email delivery is not configured yet on the server."
+              : "Your quotation request has been submitted and sent to our team by email. We will contact you shortly."}
           </p>
           <button
             onClick={close}
@@ -142,11 +150,17 @@ export default function QuoteModal({
                 placeholder="Project location, duration, operator requirement..."
               />
             </div>
+            {errorMsg && (
+              <p className="rounded-xl bg-destructive/10 px-4 py-3 text-xs font-medium text-destructive sm:col-span-2">
+                {errorMsg}
+              </p>
+            )}
             <button
               type="submit"
-              className="mt-2 rounded-full bg-primary py-4 text-sm font-bold text-primary-foreground uppercase transition hover:scale-[1.02] hover:bg-accent sm:col-span-2"
+              disabled={submitting}
+              className="mt-2 rounded-full bg-primary py-4 text-sm font-bold text-primary-foreground uppercase transition hover:scale-[1.02] hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60 sm:col-span-2"
             >
-              Submit Request
+              {submitting ? "Submitting..." : "Submit Request"}
             </button>
           </div>
         </form>

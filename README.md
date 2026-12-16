@@ -714,16 +714,6 @@ Make every page production-ready with premium UI and smooth UX
 
 Overall goal: Create a premium, modern industrial website for Lekha Lifters that feels as polished as Caterpillar or Mantrac, but with a unique layout and user experience. The product enquiry flow should be seamless by automatically carrying the selected crane's information into the quotation form, and the admin area should be accessible only via /admin with a login screen that has no registration or admin creation options.
 
-This project was built with [Lovable](https://lovable.dev).
-
-## Build with Lovable
-
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/4929bf31-10b9-4aa6-b26f-4c7917893055).
-
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
-
 ## Development
 
 Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).

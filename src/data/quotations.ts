@@ -1,6 +1,6 @@
 // Dummy quotation requests shown in the admin dashboard.
 export type Quotation = {
-  id: number;
+  id: string | number;
   product: string;
   brand: string;
   model: string;

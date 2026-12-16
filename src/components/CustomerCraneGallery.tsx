@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { Camera, ChevronDown } from "lucide-react";
 import { useStore } from "@/lib/store";
 import Reveal from "./Reveal";
@@ -8,9 +8,13 @@ import CraneSubmissionModal from "./CraneSubmissionModal";
 const PAGE_SIZE = 6;
 
 export default function CustomerCraneGallery() {
-  const { customerCranes } = useStore();
+  const { customerCranes, refreshApprovedCranes } = useStore();
   const [modalOpen, setModalOpen] = useState(false);
   const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    void refreshApprovedCranes();
+  }, [refreshApprovedCranes]);
 
   // Only show approved, never expose pending or rejected
   const approved = useMemo(

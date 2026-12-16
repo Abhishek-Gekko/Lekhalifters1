@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Clock, Mail, MapPin, Phone, CheckCircle2 } from "lucide-react";
 import Reveal from "@/components/Reveal";
+import { submitEnquiryApi } from "@/lib/api";
 
 export const Route = createFileRoute("/contact")({
   head: () => ({
@@ -24,34 +25,35 @@ export const Route = createFileRoute("/contact")({
 
 function Contact() {
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
   const [form, setForm] = useState({ name: "", email: "", phone: "", message: "" });
   const field =
     "w-full rounded-xl border border-border bg-background px-4 py-3 text-sm outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/30";
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (sending) return;
+
+    setErrorMsg("");
+    setSent(false);
+    setSending(true);
+
     try {
-      const response = await fetch("http://localhost:5000/api/enquiries", {
-        method: "POST",
-        headers: {
-          "Content-type": "application/json",
-        },
-        body: JSON.stringify(form), // converts into json string
+      await submitEnquiryApi(form);
+      setSent(true);
+      setForm({
+        name: "",
+        email: "",
+        phone: "",
+        message: "",
       });
-
-      const data = await response.json();
-
-      if (data.success) {
-        setSent(true);
-        setForm({
-          name: "",
-          email: "",
-          phone: "",
-          message: "",
-        });
-      }
     } catch (error) {
-      console.log("Error submittting enquiry :", error);
+      setErrorMsg(
+        error instanceof Error ? error.message : "Failed to send enquiry. Please try again.",
+      );
+    } finally {
+      setSending(false);
     }
   };
 
@@ -122,8 +124,16 @@ function Contact() {
                     onChange={(e) => setForm({ ...form, message: e.target.value })}
                   />
                 </div>
-                <button className="mt-2 rounded-full bg-primary py-4 text-sm font-bold text-primary-foreground uppercase transition hover:scale-[1.02] hover:bg-accent">
-                  Send Message
+                {errorMsg && (
+                  <p className="rounded-xl bg-destructive/10 px-4 py-3 text-xs font-medium text-destructive">
+                    {errorMsg}
+                  </p>
+                )}
+                <button
+                  disabled={sending}
+                  className="mt-2 rounded-full bg-primary py-4 text-sm font-bold text-primary-foreground uppercase transition hover:scale-[1.02] hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {sending ? "Sending..." : "Send Message"}
                 </button>
               </form>
             </div>

@@ -1,6 +1,7 @@
 import { useState, useRef, type ChangeEvent } from "react";
 import { CheckCircle2, Upload, X, ImageIcon } from "lucide-react";
 import Modal from "./Modal";
+import { submitCraneFormApi } from "@/lib/api";
 import { useStore } from "@/lib/store";
 
 const CONSENT_VERSION = "v1.0-2026";
@@ -36,12 +37,13 @@ export default function CraneSubmissionModal({
   open: boolean;
   onClose: () => void;
 }) {
-  const { addCustomerCrane } = useStore();
+  const { isAdmin, refreshAdminData } = useStore();
   const [form, setForm] = useState<FormState>(emptyForm);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [imageError, setImageError] = useState<string>("");
   const [errors, setErrors] = useState<Partial<Record<keyof FormState | "image", string>>>({});
+  const [submitError, setSubmitError] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -100,31 +102,38 @@ export default function CraneSubmissionModal({
       setErrors(errs);
       return;
     }
-    if (submitting) return;
+    if (submitting || !imageFile) return;
 
-    // Server-side enforcement simulation: re-verify consent
+    // Server-side enforcement: re-verify consent
     if (!form.consentGiven) return;
 
+    setSubmitError("");
     setSubmitting(true);
-    // Simulate async (e.g., upload delay)
-    await new Promise((r) => setTimeout(r, 800));
 
-    addCustomerCrane({
-      customerName: form.customerName.trim(),
-      companyName: form.companyName.trim(),
-      email: form.email.trim().toLowerCase(),
-      craneBrand: form.craneBrand.trim(),
-      craneModel: form.craneModel.trim(),
-      ...(form.location.trim() ? { location: form.location.trim() } : {}),
-      ...(form.message.trim() ? { message: form.message.trim() } : {}),
-      imageUrl: imagePreview!,
-      consentGiven: true,
-      consentTimestamp: new Date().toISOString(),
-      consentVersion: CONSENT_VERSION,
-    });
+    try {
+      const formData = new FormData();
+      formData.append("customerName", form.customerName.trim());
+      formData.append("companyName", form.companyName.trim());
+      formData.append("email", form.email.trim().toLowerCase());
+      formData.append("craneBrand", form.craneBrand.trim());
+      formData.append("craneModel", form.craneModel.trim());
+      if (form.location.trim()) formData.append("location", form.location.trim());
+      if (form.message.trim()) formData.append("message", form.message.trim());
+      formData.append("consentGiven", "true");
+      formData.append("image", imageFile);
 
-    setSubmitting(false);
-    setDone(true);
+      await submitCraneFormApi(formData);
+      if (isAdmin) {
+        await refreshAdminData();
+      }
+      setDone(true);
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error ? error.message : "Unable to submit crane. Please try again.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const close = () => {
@@ -136,6 +145,7 @@ export default function CraneSubmissionModal({
       setImagePreview(null);
       setImageError("");
       setErrors({});
+      setSubmitError("");
       setSubmitting(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
     }, 250);
@@ -400,6 +410,12 @@ export default function CraneSubmissionModal({
                 .
               </p>
             </div>
+
+            {submitError && (
+              <p className="rounded-xl bg-destructive/10 px-4 py-3 text-xs font-medium text-destructive sm:col-span-2">
+                {submitError}
+              </p>
+            )}
 
             {/* Submit */}
             <button

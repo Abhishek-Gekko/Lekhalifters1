@@ -59,9 +59,21 @@ function Dashboard() {
   const navigate = useNavigate();
   const [tab, setTab] = useState("dashboard");
   const [craneFilter, setCraneFilter] = useState<CraneSubmissionStatus | "All">("All");
-  const [confirmDelete, setConfirmDelete] = useState<number | null>(null);
-  const [confirmReject, setConfirmReject] = useState<number | null>(null);
-  const [lightboxCraneId, setLightboxCraneId] = useState<number | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [confirmReject, setConfirmReject] = useState<string | null>(null);
+  const [lightboxCraneId, setLightboxCraneId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string>("");
+
+  const runAdminAction = async (fn: () => Promise<void>) => {
+    setActionError("");
+    try {
+      await fn();
+    } catch (error) {
+      setActionError(
+        error instanceof Error ? error.message : "Action failed. Check that the backend server is running.",
+      );
+    }
+  };
 
   useEffect(() => {
     if (!isAdmin) navigate({ to: "/admin" });
@@ -169,6 +181,18 @@ function Dashboard() {
         <h1 className="font-display text-3xl font-extrabold capitalize">
           {tab === "cranes" ? "Customer Crane Submissions" : tabs.find((t) => t.key === tab)?.label}
         </h1>
+
+        {actionError && (
+          <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+            <span>{actionError}</span>
+            <button
+              onClick={() => setActionError("")}
+              className="text-xs font-bold uppercase underline"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
 
         {/* ── Dashboard ── */}
         {tab === "dashboard" && (
@@ -317,13 +341,13 @@ function Dashboard() {
                     <td className={td}>
                       <div className="flex gap-2">
                         <button
-                          onClick={() => setQuotationStatus(q.id, "Approved")}
+                          onClick={() => void runAdminAction(() => setQuotationStatus(q.id, "Approved"))}
                           className="rounded-full bg-primary px-3 py-1.5 text-[0.65rem] font-bold uppercase"
                         >
                           Approve
                         </button>
                         <button
-                          onClick={() => setQuotationStatus(q.id, "Closed")}
+                          onClick={() => void runAdminAction(() => setQuotationStatus(q.id, "Closed"))}
                           className="rounded-full bg-mist px-3 py-1.5 text-[0.65rem] font-bold uppercase"
                         >
                           Close
@@ -463,7 +487,9 @@ function Dashboard() {
                       <p className="mt-0.5 text-xs text-muted-foreground">
                         {crane.customerName} · {crane.companyName}
                       </p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">{crane.email}</p>
+                      {crane.email && (
+                        <p className="mt-0.5 text-xs text-muted-foreground">{crane.email}</p>
+                      )}
                       {crane.location && (
                         <p className="mt-0.5 text-xs text-muted-foreground">
                           📍 {crane.location}
@@ -482,7 +508,7 @@ function Dashboard() {
                       <div className="mt-4 flex flex-wrap gap-2">
                         {crane.status !== "Approved" && (
                           <button
-                            onClick={() => setCraneStatus(crane.id, "Approved")}
+                            onClick={() => void runAdminAction(() => setCraneStatus(crane.id, "Approved"))}
                             className="inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-[0.65rem] font-bold uppercase transition hover:scale-105"
                           >
                             <CheckCircle size={12} /> Approve
@@ -534,8 +560,8 @@ function Dashboard() {
                 {lightboxedCrane.craneBrand} {lightboxedCrane.craneModel}
               </p>
               <p className="text-sm text-white/60">
-                {lightboxedCrane.customerName} · {lightboxedCrane.companyName} ·{" "}
-                {lightboxedCrane.email}
+                {lightboxedCrane.customerName} · {lightboxedCrane.companyName}
+                {lightboxedCrane.email ? ` · ${lightboxedCrane.email}` : ""}
               </p>
               {lightboxedCrane.location && (
                 <p className="text-sm text-white/60">📍 {lightboxedCrane.location}</p>
@@ -543,10 +569,12 @@ function Dashboard() {
               {lightboxedCrane.message && (
                 <p className="mt-2 text-sm italic text-white/70">"{lightboxedCrane.message}"</p>
               )}
-              <p className="mt-1 text-xs text-white/40">
-                Consent: {lightboxedCrane.consentVersion} ·{" "}
-                {new Date(lightboxedCrane.consentTimestamp).toLocaleString("en-IN")}
-              </p>
+              {lightboxedCrane.consentVersion && lightboxedCrane.consentTimestamp && (
+                <p className="mt-1 text-xs text-white/40">
+                  Consent: {lightboxedCrane.consentVersion} ·{" "}
+                  {new Date(lightboxedCrane.consentTimestamp).toLocaleString("en-IN")}
+                </p>
+              )}
             </div>
           </div>
         </Modal>
@@ -575,8 +603,9 @@ function Dashboard() {
               </button>
               <button
                 onClick={() => {
-                  setCraneStatus(confirmReject, "Rejected");
+                  const id = confirmReject;
                   setConfirmReject(null);
+                  void runAdminAction(() => setCraneStatus(id, "Rejected"));
                 }}
                 className="rounded-full bg-destructive px-6 py-2.5 text-sm font-bold text-white uppercase"
               >
@@ -611,8 +640,9 @@ function Dashboard() {
               </button>
               <button
                 onClick={() => {
-                  deleteCrane(confirmDelete);
+                  const id = confirmDelete;
                   setConfirmDelete(null);
+                  void runAdminAction(() => deleteCrane(id));
                 }}
                 className="rounded-full bg-destructive px-6 py-2.5 text-sm font-bold text-white uppercase"
               >

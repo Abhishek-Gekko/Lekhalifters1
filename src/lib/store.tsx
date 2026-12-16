@@ -1,8 +1,24 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
 import { products as seedProducts, type Product } from "@/data/products";
 import { reviews as seedReviews, type Review } from "@/data/reviews";
 import { quotations as seedQuotations, type Quotation } from "@/data/quotations";
 import { customerCranes as seedCranes, type CustomerCrane, type CraneSubmissionStatus } from "@/data/customerCranes";
+import {
+  deleteCraneApi,
+  fetchAllCranesApi,
+  fetchApprovedCranesApi,
+  fetchQuotationsApi,
+  updateCraneStatusApi,
+  updateQuotationStatusApi,
+} from "@/lib/api";
 
 type Store = {
   products: Product[];
@@ -10,13 +26,15 @@ type Store = {
   quotations: Quotation[];
   customerCranes: CustomerCrane[];
   addQuotation: (q: Omit<Quotation, "id" | "date" | "status">) => void;
-  setQuotationStatus: (id: number, status: Quotation["status"]) => void;
+  setQuotationStatus: (id: string | number, status: Quotation["status"]) => Promise<void>;
   setReviewStatus: (id: number, status: Review["status"]) => void;
   deleteProduct: (id: number) => void;
   addProduct: (p: Partial<Product>) => void;
   addCustomerCrane: (c: Omit<CustomerCrane, "id" | "status" | "createdAt">) => void;
-  setCraneStatus: (id: number, status: CraneSubmissionStatus) => void;
-  deleteCrane: (id: number) => void;
+  setCraneStatus: (id: string, status: CraneSubmissionStatus) => Promise<void>;
+  deleteCrane: (id: string) => Promise<void>;
+  refreshApprovedCranes: () => Promise<void>;
+  refreshAdminData: () => Promise<void>;
   isAdmin: boolean;
   login: (email: string, password: string) => boolean;
   logout: () => void;
@@ -33,6 +51,39 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
   const [quotations, setQuotations] = useState<Quotation[]>(seedQuotations);
   const [customerCranes, setCustomerCranes] = useState<CustomerCrane[]>(seedCranes);
   const [isAdmin, setIsAdmin] = useState(false);
+
+  const refreshApprovedCranes = useCallback(async () => {
+    try {
+      const approved = await fetchApprovedCranesApi();
+      setCustomerCranes((prev) => {
+        const nonApproved = prev.filter((c) => c.status !== "Approved");
+        return [...approved, ...nonApproved];
+      });
+    } catch (error) {
+      console.error("Failed to fetch approved cranes:", error);
+    }
+  }, []);
+
+  const refreshAdminData = useCallback(async () => {
+    try {
+      const [liveQuotes, liveCranes] = await Promise.all([
+        fetchQuotationsApi(),
+        fetchAllCranesApi(),
+      ]);
+      setQuotations(liveQuotes);
+      setCustomerCranes(liveCranes);
+    } catch (error) {
+      console.error("Failed to fetch admin data:", error);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isAdmin) {
+      void refreshAdminData();
+    } else {
+      void refreshApprovedCranes();
+    }
+  }, [isAdmin, refreshAdminData, refreshApprovedCranes]);
 
   const value = useMemo<Store>(
     () => ({
@@ -54,8 +105,14 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           },
           ...prev,
         ]),
-      setQuotationStatus: (id, status) =>
-        setQuotations((prev) => prev.map((q) => (q.id === id ? { ...q, status } : q))),
+      setQuotationStatus: async (id, status) => {
+        if (typeof id === "string") {
+          const updated = await updateQuotationStatusApi(id, status);
+          setQuotations((prev) => prev.map((q) => (q.id === id ? updated : q)));
+        } else {
+          setQuotations((prev) => prev.map((q) => (q.id === id ? { ...q, status } : q)));
+        }
+      },
       setReviewStatus: (id, status) =>
         setReviews((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r))),
       deleteProduct: (id) => setProducts((prev) => prev.filter((p) => p.id !== id)),
@@ -72,7 +129,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         setCustomerCranes((prev) => [
           {
             ...c,
-            id: 3000 + prev.length,
+            id: String(3000 + prev.length),
             status: "Pending",
             createdAt: new Date().toLocaleDateString("en-IN", {
               day: "2-digit",
@@ -82,9 +139,16 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
           },
           ...prev,
         ]),
-      setCraneStatus: (id, status) =>
-        setCustomerCranes((prev) => prev.map((c) => (c.id === id ? { ...c, status } : c))),
-      deleteCrane: (id) => setCustomerCranes((prev) => prev.filter((c) => c.id !== id)),
+      setCraneStatus: async (id, status) => {
+        const updated = await updateCraneStatusApi(id, status);
+        setCustomerCranes((prev) => prev.map((c) => (c.id === id ? updated : c)));
+      },
+      deleteCrane: async (id) => {
+        await deleteCraneApi(id);
+        setCustomerCranes((prev) => prev.filter((c) => c.id !== id));
+      },
+      refreshApprovedCranes,
+      refreshAdminData,
       isAdmin,
       login: (email, password) => {
         const ok = email.trim().toLowerCase() === ADMIN_EMAIL && password === ADMIN_PASSWORD;
@@ -93,7 +157,7 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       },
       logout: () => setIsAdmin(false),
     }),
-    [products, reviews, quotations, customerCranes, isAdmin],
+    [products, reviews, quotations, customerCranes, isAdmin, refreshApprovedCranes, refreshAdminData],
   );
 
   return <AppStore.Provider value={value}>{children}</AppStore.Provider>;
